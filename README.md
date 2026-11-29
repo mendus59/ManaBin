@@ -1,7 +1,7 @@
 # ManaBin
 
 <!-- site-summary:start -->
-<!-- This section is this project's card on https://mendus59.github.io and is copied there daily.
+<!-- This section is this project's card on https://patmendus.com and is copied there daily.
      Keep it true of what's on main: one plain-text summary line (max 160 characters), then 1-6 short bullets.
      See CLAUDE.md ("Site summary"). -->
 A free web app for tracking a Magic: The Gathering collection, with every card and printing and Scryfall-style search.
@@ -87,7 +87,7 @@ ManaBin is an installable web app: on Android choose **Install app** in Chrome's
 `firestore.rules` holds the security rules: each user can only read and write their own data, a friend can read your collection only while you list them as a viewer and you're still friends, and profiles hold only a name, picture and friend code. Firebase setup, done once in the [Firebase console](https://console.firebase.google.com/) for project `manabin-85e10`:
 
 1. **Authentication → Sign-in method:** enable **Google**, and optionally **Anonymous** for guest collections.
-2. **Authentication → Settings → Authorized domains:** add `mendus59.github.io`.
+2. **Authentication → Settings → Authorized domains:** add `patmendus.com`.
 3. **Firestore Database → Rules:** paste `firestore.rules` and publish.
 
 The Firebase web config in `src/lib/firebase.ts` is public by design; access is controlled by the rules and the authorized domains. To develop without Firebase, build with `VITE_STORE=memory` and the collection is kept in the browser's local storage instead.
