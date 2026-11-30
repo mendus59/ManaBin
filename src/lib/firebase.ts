@@ -50,6 +50,27 @@ const toAccount = (u: User): Account => ({
 
 const GUESTS_OFF = new Set(["auth/admin-restricted-operation", "auth/operation-not-allowed"]);
 
+// When guest accounts are switched off, remember it for a week so each visit doesn't send a sign-up
+// request that is bound to fail (it shows up as a 400 in the console). Switching Anonymous sign-in on
+// takes effect for a browser once this expires, or after clearing site data.
+const GUESTS_OFF_KEY = "manabin.guestsOff";
+const GUESTS_OFF_TTL = 7 * 24 * 60 * 60 * 1000;
+const guestsKnownOff = (): boolean => {
+  try {
+    const at = Number(localStorage.getItem(GUESTS_OFF_KEY));
+    return at > 0 && Date.now() - at < GUESTS_OFF_TTL;
+  } catch {
+    return false;
+  }
+};
+const rememberGuestsOff = (): void => {
+  try {
+    localStorage.setItem(GUESTS_OFF_KEY, String(Date.now()));
+  } catch {
+    /* storage blocked: we'll just ask again next visit */
+  }
+};
+
 const friendly = (e: unknown): Error => {
   const code = (e as AuthError)?.code || "";
   if (GUESTS_OFF.has(code)) return new Error("That sign-in method isn't switched on in the Firebase console.");
@@ -209,10 +230,13 @@ export function firebaseBackend(): Backend {
       // onIdTokenChanged (not onAuthStateChanged) also fires when a guest account is linked to Google.
       return onIdTokenChanged(auth, (u) => {
         if (u) return cb(toAccount(u));
+        if (guestsKnownOff()) return cb(null);
         signInAnonymously(auth).catch((e) => {
           // Guest accounts are switched off for this project: wait for Google sign-in instead.
-          if (GUESTS_OFF.has((e as AuthError).code)) cb(null);
-          else onError(friendly(e));
+          if (GUESTS_OFF.has((e as AuthError).code)) {
+            rememberGuestsOff();
+            cb(null);
+          } else onError(friendly(e));
         });
       }, (e) => onError(friendly(e)));
     },
