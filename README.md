@@ -36,7 +36,7 @@ Open any card in **Browse**, pick the exact printing from its list of printings,
 Collections are private and stored in Firebase (Firestore), on the free Spark plan:
 
 - **Sign in with Google** to keep a collection. It shows up on every device you sign in on.
-- If Anonymous sign-in is switched on in the Firebase console, each browser also gets a guest account automatically, and signing in with Google later keeps the guest's cards (adding them to the Google account's collection if it already has one). With it off, the collection, friends and the add-to-collection form ask you to sign in.
+- If Anonymous sign-in is switched on in the Firebase console, each browser also gets a guest account automatically, and signing in with Google later keeps the guest's cards (adding them to the Google account's collection if it already has one). With it off, the collection, friends and the add-to-collection form ask you to sign in (and each browser remembers for a week that guests are off, so it stops trying).
 - Firestore keeps a copy on the device, so the collection works offline and syncs when you're back online.
 - A collection is stored as 16 documents (by printing ID), so loading one costs 16 reads however big it is.
 
