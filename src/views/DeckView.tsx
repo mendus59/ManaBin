@@ -8,7 +8,7 @@ import { Symbols } from "../components/Symbols";
 import { dollars, type Card } from "../lib/cards";
 import { ownedByOracle } from "../lib/collection";
 import {
-  BOARDS, FORMATS, TYPE_GROUPS, addCard, checkDeck, deckSize, formatDecklist, missingCards, nameKey, typeGroup,
+  BOARDS, FORMATS, TYPE_GROUPS, addCard, checkDeck, deckSize, formatDecklist, flavorMatch, missingCards, nameKey, typeGroup,
   type Board, type Deck, type DeckCard,
 } from "../lib/decks";
 import { download } from "../lib/transfer";
@@ -281,7 +281,8 @@ function AddCard({ names, singleton, onAdd }: { names: Map<string, Card>; single
           {matches.map((c) => (
             <li key={c.oracle_id}>
               <button type="button" onClick={() => add(c)}>
-                <span>{c.name}</span> <span class="muted small">{c.type_line}</span>
+                <span>{c.name}</span>{flavorMatch(c, text) && <span class="small"> (printed as {flavorMatch(c, text)})</span>}{" "}
+                <span class="muted small">{c.type_line}</span>
               </button>
             </li>
           ))}

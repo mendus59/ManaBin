@@ -47,6 +47,16 @@ test("unknown keywords warn instead of failing", () => {
   assert.deepEqual([bolt, elf].filter(c.test).map((x) => x.name), ["Lightning Bolt"]);
 });
 
+test("names printed in place of the card's own match name searches", () => {
+  const sisay = prepare({ name: "Captain Sisay", flavor_names: ["Pike, Unrelenting Mentor"], type_line: "Legendary Creature", oracle_text: "~ deals damage.", legalities: {} });
+  const names = (q) => [sisay].filter(compile(q).test).map((c) => c.name);
+  assert.deepEqual(names("pike"), ["Captain Sisay"]);
+  assert.deepEqual(names("Pike, Unrelenting Mentor"), ["Captain Sisay"]);
+  assert.deepEqual(names('!"Pike, Unrelenting Mentor"'), ["Captain Sisay"]);
+  assert.deepEqual(names("name:mentor"), ["Captain Sisay"]);
+  assert.deepEqual(names("sisay"), ["Captain Sisay"]);
+});
+
 test("date added: search and sort in a collection", async () => {
   const { sortCards } = await import("./search.js");
   const old = prepare({ ...elf, _s: undefined, owned: { qty: 1, foil: 0, etched: 0, added: "2025-06-10" } });

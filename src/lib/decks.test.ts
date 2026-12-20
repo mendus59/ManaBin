@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { addCard, checkDeck, formatDecklist, missingCards, nameIndex, nameKey, parseDecklist, resolveLines, typeGroup, type Deck } from "./decks.ts";
+import { addCard, checkDeck, flavorMatch, formatDecklist, missingCards, nameIndex, nameKey, parseDecklist, resolveLines, typeGroup, type Deck } from "./decks.ts";
 import type { Card } from "./cards";
 
 const brief = (text: string, singleton = false) =>
@@ -74,4 +74,15 @@ test("resolving a list and finding what's missing", () => {
   assert.deepEqual(cards.map((c) => `${c.q} ${c.n} ${c.b}`), ["2 Sol Ring main", "1 Opt main", "2 Opt side"]);
   assert.deepEqual(unknown.map((l) => l.name), ["Not A Card"]);
   assert.deepEqual(missingCards(cards, new Map([["r", 1], ["o", 5]])).map((c) => `${c.q} ${c.n}`), ["1 Sol Ring"]);
+});
+
+test("names printed in place of the card's own find the card", () => {
+  const sisay = { oracle_id: "s", name: "Captain Sisay", flavor_names: ["Pike, Unrelenting Mentor"] } as Card;
+  const idx = nameIndex([sisay, { oracle_id: "o", name: "Opt", flavor_names: ["Sol Ring"] }, { oracle_id: "r", name: "Sol Ring" }] as Card[]);
+  assert.equal(idx.get(nameKey("Pike, Unrelenting Mentor"))?.oracle_id, "s");
+  assert.equal(idx.get(nameKey("Sol Ring"))?.oracle_id, "r"); // a card's own name wins
+  const { cards } = resolveLines(parseDecklist("1 Pike, Unrelenting Mentor").lines, idx);
+  assert.deepEqual(cards.map((c) => c.n), ["Captain Sisay"]);
+  assert.equal(flavorMatch(sisay, "pike"), "Pike, Unrelenting Mentor");
+  assert.equal(flavorMatch(sisay, "sisay"), undefined);
 });

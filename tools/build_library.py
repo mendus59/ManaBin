@@ -255,6 +255,12 @@ def build(bulk_path, sets_api, out, bulk_updated):
         card["set_name"] = set_info[best["set"]]["name"]
         card["set_type"] = best["_set_type"]
         card["print_sets"] = sorted({p["set"] for p in ps})
+        # Names printed on some printings in place of the card's own (Universes Beyond cards like
+        # Pike, Unrelenting Mentor, a Star Trek printing of Captain Sisay), so typing or scanning
+        # the printed name finds the card.
+        flavor = sorted({p["flavor_name"] for p in ps if p.get("flavor_name") and p["flavor_name"] != o["name"]})
+        if flavor:
+            card["flavor_names"] = flavor
         card["prints"] = len(ps)
         usd = [float(v) for p in ps for k, v in p["prices"].items() if k.startswith("usd")]
         if usd:

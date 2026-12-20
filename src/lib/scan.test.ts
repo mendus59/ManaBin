@@ -82,3 +82,18 @@ test("pending scans become collection entries", () => {
   ]);
   assert.equal(toEntries(list, "", "2026-11-19")[0].b, undefined);
 });
+
+test("names printed in place of the card's own find the card and its printing", () => {
+  const m = nameMatcher([
+    { oracle_id: "sisay", name: "Captain Sisay", flavor_names: ["Pike, Unrelenting Mentor"] },
+    { oracle_id: "opt", name: "Opt", flavor_names: ["Lightning Bolt"] },
+    { oracle_id: "bolt", name: "Lightning Bolt" },
+  ] as Card[]);
+  assert.deepEqual(m("Pike, Unrelenting Mentor"), { card: { oracle_id: "sisay", name: "Captain Sisay", flavor_names: ["Pike, Unrelenting Mentor"] }, score: 1, flavor: "Pike, Unrelenting Mentor" });
+  assert.equal(m("Pike Unre1enting Mentor")?.card.oracle_id, "sisay");
+  assert.equal(m("Captain Sisay")?.flavor, undefined);
+  assert.equal(m("Lightning Bolt")?.card.oracle_id, "bolt"); // a card's own name wins
+  const sisay = [p("a", "inv", "237"), p("b", "sds", "12", { flavor_name: "Pike, Unrelenting Mentor" }), p("c", "dmr", "196")];
+  assert.equal(pickPrinting(sisay, null, undefined, "Pike, Unrelenting Mentor")?.printing.id, "b");
+  assert.equal(pickPrinting(sisay, null)?.printing.id, "a");
+});

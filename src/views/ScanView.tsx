@@ -228,7 +228,7 @@ function Camera({ match, onScan, onRefine }: {
             if (lockedItem && lockedItem.tries < 3) {
               lockedItem.tries++;
               const line = readCollectorLine((await readText(grab(v, region(card, INFO_BOX), 200, infoCanvas, true), "sparse")).text);
-              const pick = pickPrinting(lockedItem.prints, line, lastSet);
+              const pick = pickPrinting(lockedItem.prints, line, lastSet, m.flavor);
               if (pick?.sure) {
                 const item = pendingFor(m.card, pick.printing, true, line);
                 cb.current.onRefine(lockedItem.id, { p: item.p, set: item.set, num: item.num, img: item.img, finishes: item.finishes, f: item.f, l: item.l, sure: true });
@@ -250,7 +250,7 @@ function Camera({ match, onScan, onRefine }: {
                 }),
                 loadPrintings(o),
               ]);
-              const pick = pickPrinting(prints, line, lastSet);
+              const pick = pickPrinting(prints, line, lastSet, m.flavor);
               if (pick && live.current) {
                 const item = pendingFor(m.card, pick.printing, pick.sure, line);
                 cb.current.onScan(item);
@@ -324,7 +324,7 @@ function TypeName({ match, onAdd }: { match: (text: string) => NameMatch | null;
     e.preventDefault();
     const m = match(text);
     if (!m) { setNote(`No card called “${text.trim()}”.`); return; }
-    const pick = pickPrinting(await loadPrintings(m.card.oracle_id!), null);
+    const pick = pickPrinting(await loadPrintings(m.card.oracle_id!), null, undefined, m.flavor);
     if (!pick) { setNote(`No printings of ${m.card.name} in the library.`); return; }
     onAdd(pendingFor(m.card, pick.printing, false));
     setNote("");

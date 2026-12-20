@@ -180,9 +180,13 @@ export function parseDecklist(text: string, opts: { singleton?: boolean } = {}):
 /** Lowercase name without punctuation differences, for matching typed names to cards. */
 export const nameKey = (s: string) => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[’']/g, "'").replace(/\s+/g, " ").trim();
 
-/** Name index of the library: full names, and each face of a double-faced card. */
+/**
+ * Name index of the library: full names, each face of a double-faced card, and names printed on
+ * some printings in place of the card's own (Pike, Unrelenting Mentor finds Captain Sisay).
+ */
 export function nameIndex(cards: Card[]): Map<string, Card> {
   const out = new Map<string, Card>();
+  const flavor = new Set<string>();
   for (const c of cards) {
     if (!c.oracle_id) continue;
     const keys = [c.name, ...(c.name.includes(" // ") ? c.name.split(" // ") : []), ...(c.card_faces?.map((f) => f.name) || [])];
@@ -190,10 +194,25 @@ export function nameIndex(cards: Card[]): Map<string, Card> {
       const key = nameKey(k);
       const cur = out.get(key);
       // Prefer real cards over tokens and other extras of the same name.
-      if (!cur || (cur.extra && !c.extra)) out.set(key, c);
+      if (!cur || flavor.has(key) || (cur.extra && !c.extra)) { out.set(key, c); flavor.delete(key); }
+    }
+  }
+  // A card's own name always wins over another card's printed-instead name.
+  for (const c of cards) {
+    if (!c.oracle_id) continue;
+    for (const k of c.flavor_names || []) {
+      const key = nameKey(k);
+      if (!out.has(key)) { out.set(key, c); flavor.add(key); }
     }
   }
   return out;
+}
+
+/** The printed-instead name of a card that matches typed text, if its own name doesn't. */
+export function flavorMatch(c: Card, typed: string): string | undefined {
+  const q = nameKey(typed);
+  if (!q || nameKey(c.name).includes(q)) return undefined;
+  return c.flavor_names?.find((f) => nameKey(f).includes(q));
 }
 
 /** A decklist as text, Moxfield style: "1 Name", with Commander/Sideboard/Maybeboard sections. */
