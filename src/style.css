@@ -225,6 +225,7 @@ main { padding-top: 16px; padding-bottom: 24px; }
   box-shadow: 0 1px 4px rgba(0, 0, 0, 0.5);
 }
 .badge.foil { background: var(--foil); color: #222; }
+.badge.corner { font-size: 0.82rem; max-width: 9em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .flip {
   position: absolute;
   bottom: 10px;

@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "preact/hooks";
 import { compile, ownedPrice, sortCards, SORTS } from "../lib/search.js";
 import { createFilters } from "../lib/filters.js";
 import { cap, dollars, images, money, ownedValue, type Card } from "../lib/cards";
+import { CORNERS, cornerText, OWNED_ONLY, saveCorner, savedCorner, type Corner } from "../lib/corner";
 import { CardDialog } from "./CardDialog";
 import { SearchHelp } from "./SearchHelp";
 import { Symbols } from "./Symbols";
@@ -46,6 +47,10 @@ export function Browse(props: BrowseProps) {
   const [sort, setSort] = useState(params.get("order") || "name");
   const [dir, setDir] = useState<string | null>(params.get("dir"));
   const [view, setView] = useState(params.get("view") === "list" ? "list" : "grid");
+  const [corner, setCorner] = useState<Corner>(() => {
+    const c = savedCorner();
+    return owned || !OWNED_ONLY.includes(c) ? c : "none";
+  });
   const [filterTick, setFilterTick] = useState(0);
   const [shown, setShown] = useState(PAGE_SIZE);
   const [openId, setOpenId] = useState<string | null>(null);
@@ -195,6 +200,13 @@ export function Browse(props: BrowseProps) {
                 onClick={() => setDir(result.effectiveDir === "asc" ? "desc" : "asc")}>
                 {result.effectiveDir === "desc" ? "↓ Desc" : "↑ Asc"}
               </button>
+              {view === "grid" && (
+                <label title="What to show in the corner of each card image">Corner
+                  <select value={corner} onChange={(e) => { const c = e.currentTarget.value as Corner; setCorner(c); saveCorner(c); }}>
+                    {CORNERS.filter(([k]) => owned || !OWNED_ONLY.includes(k)).map(([k, l]) => <option key={k} value={k}>{l}</option>)}
+                  </select>
+                </label>
+              )}
               <div class="seg" role="group" aria-label="View">
                 <button type="button" class={view === "grid" ? "on" : ""} onClick={() => setView("grid")}>Images</button>
                 <button type="button" class={view === "list" ? "on" : ""} onClick={() => setView("list")}>List</button>
@@ -225,7 +237,7 @@ export function Browse(props: BrowseProps) {
         {list.length > 0 && view === "grid" && (
           <div class="grid">
             {page.map((c, i) => (
-              <Tile key={c.id} card={c} owned={owned} have={c.oracle_id ? props.ownedCounts?.get(c.oracle_id) : 0} onOpen={() => setOpen(i)} />
+              <Tile key={c.id} card={c} owned={owned} corner={corner} have={c.oracle_id ? props.ownedCounts?.get(c.oracle_id) : 0} onOpen={() => setOpen(i)} />
             ))}
           </div>
         )}
@@ -277,8 +289,9 @@ export function Browse(props: BrowseProps) {
   );
 }
 
-function Tile({ card: c, owned, have, onOpen }: { card: Card; owned: boolean; have?: number; onOpen: () => void }) {
+function Tile({ card: c, owned, corner, have, onOpen }: { card: Card; owned: boolean; corner: Corner; have?: number; onOpen: () => void }) {
   const [face, setFace] = useState(0);
+  const label = cornerText(c, corner);
   const imgs = images(c, "normal");
   const o = c.owned;
   return (
@@ -287,6 +300,7 @@ function Tile({ card: c, owned, have, onOpen }: { card: Card; owned: boolean; ha
         {imgs.length ? <img loading="lazy" src={imgs[face % imgs.length]} alt={c.name} /> : <span class="placeholder">{c.name}</span>}
       </button>
       <div class="badges">
+        {label && <span class="badge corner">{label}</span>}
         {owned && o && o.qty > 1 && <span class="badge">×{o.qty}</span>}
         {owned && o && o.foil > 0 && <span class="badge foil">{o.foil < o.qty ? o.foil + " " : ""}Foil</span>}
         {owned && o && o.etched > 0 && <span class="badge foil">Etched</span>}
