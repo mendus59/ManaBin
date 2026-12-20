@@ -21,7 +21,10 @@ export function createFilters() {
     mv: new Set(), rarity: new Set(),
     format: "", finish: "",
     priceMin: "", priceMax: "",
+    addedFrom: "", addedTo: "",
   };
+  // Date added only means something for a collection; the library doesn't show it.
+  let owned = false;
 
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[ch]);
   const cap = (s) => s[0].toUpperCase() + s.slice(1);
@@ -94,13 +97,21 @@ export function createFilters() {
         return p != null && (Number.isNaN(min) || p >= min) && (Number.isNaN(max) || p <= max);
       });
     }
+    if (owned && (state.addedFrom || state.addedTo)) {
+      const from = state.addedFrom, to = state.addedTo;
+      tests.push((c) => {
+        const a = c.owned?.added;
+        return !!a && (!from || a >= from) && (!to || a <= to);
+      });
+    }
     const active = tests.filter(Boolean);
     return active.length ? (c) => active.every((t) => t(c)) : () => true;
   }
 
   function activeCount() {
     return [state.colors.size, state.identity.size, state.types.size, state.subtype, state.sets.size, state.mv.size,
-      state.rarity.size, state.format, state.finish, state.priceMin || state.priceMax].filter(Boolean).length;
+      state.rarity.size, state.format, state.finish, state.priceMin || state.priceMax,
+      owned && (state.addedFrom || state.addedTo)].filter(Boolean).length;
   }
 
   // ---------- URL params ----------
@@ -110,6 +121,7 @@ export function createFilters() {
   const VALUE_PARAMS = {
     colorMode: "fcm", identityMode: "fim", typeMode: "ftm", subtype: "fst",
     format: "ffmt", finish: "ff", priceMin: "pmin", priceMax: "pmax",
+    addedFrom: "afrom", addedTo: "ato",
   };
   const DEFAULTS = { colorMode: "include", identityMode: "atmost", typeMode: "any" };
 
@@ -232,10 +244,19 @@ export function createFilters() {
           <span>–</span>
           <input type="number" min="0" step="0.5" inputmode="decimal" data-field="priceMax" value="${esc(state.priceMax)}" placeholder="Max" aria-label="Maximum price">
         </div>
-      </div>`;
+      </div>${owned ? `
+      <div class="fgroup">
+        <div class="fhead"><span>Date added</span></div>
+        <div class="range">
+          <input type="date" data-field="addedFrom" value="${esc(state.addedFrom)}" aria-label="Added on or after">
+          <span>–</span>
+          <input type="date" data-field="addedTo" value="${esc(state.addedTo)}" aria-label="Added on or before">
+        </div>
+      </div>` : ""}`;
   }
 
-  function init({ container, cards, params, onChange, setNames }) {
+  function init({ container, cards, params, onChange, setNames, owned: isOwned = false }) {
+    owned = isOwned;
     cards.forEach((c) => c._f || prepareTypes(c));
     readParams(params);
     render(container, cards, setNames);
