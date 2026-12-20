@@ -3,6 +3,8 @@ import type { ComponentChildren } from "preact";
 import { useEffect, useMemo, useState } from "preact/hooks";
 import { Browse } from "../components/Browse";
 import { ImportDialog } from "../components/ImportDialog";
+import { NoteworthyPulls } from "../components/NoteworthyPulls";
+import { noteworthyPulls } from "../lib/dashboard";
 import { dollars, ownedValue, type Card, type Printing } from "../lib/cards";
 import { collectionCards, totalCopies, type Entries } from "../lib/collection";
 import { loadLibrary, loadPrintings, pricesUpdatedAt, loadStorePrices, type Library } from "../lib/data";
@@ -117,6 +119,8 @@ export function CollectionView({ nav, friendUid }: { nav: ComponentChildren; fri
   }, [lib, shownEntries, printings, oracles, store, source]);
 
   const byPrinting = useMemo(() => new Map((cards || []).map((c) => [c.id, c])), [cards]);
+  const pulls = useMemo(() => (shownEntries ? noteworthyPulls(shownEntries.values(), byPrinting) : []), [shownEntries, byPrinting]);
+  const featured = (open: (c: Card) => void) => <NoteworthyPulls pulls={pulls} onOpen={open} />;
   const value = useMemo(() => (cards || []).reduce((n, c) => n + ownedValue(c), 0), [cards]);
   const loadingPrintings = !!entries && [...entries.values()].some((e) => !printings.has(e.o));
 
@@ -169,6 +173,7 @@ export function CollectionView({ nav, friendUid }: { nav: ComponentChildren; fri
         title={`${friendName}'s collection`}
         cards={cards}
         owned={true}
+        featured={featured}
         setNames={setNames}
         scope={`${friendName}'s collection`}
         placeholder={`Search ${friendName}'s collection, e.g.  t:dragon c:r mv<=5`}
@@ -206,6 +211,7 @@ export function CollectionView({ nav, friendUid }: { nav: ComponentChildren; fri
         title="your collection"
         cards={cards}
         owned={true}
+        featured={featured}
         setNames={setNames}
         scope="your collection"
         placeholder="Search your collection, e.g.  t:dragon c:r mv<=5"

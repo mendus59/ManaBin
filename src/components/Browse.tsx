@@ -27,6 +27,8 @@ export interface BrowseProps {
   headerRight?: ComponentChildren;
   /** shown above the filters, e.g. import/export buttons */
   toolbar?: ComponentChildren;
+  /** shown above the toolbar; `open` shows a card's details even if the search hides it */
+  featured?: (open: (card: Card) => void) => ComponentChildren;
   /** Controls that act on the cards the search currently shows (e.g. moving them to a binder). */
   shownTools?: (shown: Card[]) => ComponentChildren;
   /** shown instead of "No cards match" when there are no cards at all */
@@ -54,6 +56,8 @@ export function Browse(props: BrowseProps) {
   const [filterTick, setFilterTick] = useState(0);
   const [shown, setShown] = useState(PAGE_SIZE);
   const [openId, setOpenId] = useState<string | null>(null);
+  // A card opened from `featured` that the current search doesn't show.
+  const [loose, setLoose] = useState<Card | null>(null);
 
   const filtersBody = useRef<HTMLDivElement>(null);
   const filtersBox = useRef<HTMLDetailsElement>(null);
@@ -119,14 +123,14 @@ export function Browse(props: BrowseProps) {
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (!openId && e.key === "/" && document.activeElement !== searchBox.current) {
+      if (!openId && !loose && e.key === "/" && document.activeElement !== searchBox.current) {
         e.preventDefault();
         searchBox.current!.focus();
       }
     };
     addEventListener("keydown", onKey);
     return () => removeEventListener("keydown", onKey);
-  }, [openId]);
+  }, [openId, loose]);
 
   const { list } = result;
   // Track the open card by ID, so it stays put when the list changes underneath it.
@@ -134,6 +138,10 @@ export function Browse(props: BrowseProps) {
   const setOpen = (i: number | ((i: number) => number)) => {
     const n = typeof i === "function" ? i(open) : i;
     setOpenId(n >= 0 && list[n] ? list[n].id : null);
+  };
+  const openCard = (c: Card) => {
+    if (list.some((x) => x.id === c.id)) setOpenId(c.id);
+    else setLoose(c);
   };
   const page = list.slice(0, shown);
   const nFilters = filters.activeCount();
@@ -222,6 +230,7 @@ export function Browse(props: BrowseProps) {
       </header>
 
       <main class="wrap">
+        {props.featured?.(openCard)}
         {props.toolbar}
         {props.shownTools && list.length > 0 && props.shownTools(list)}
         <details ref={filtersBox} class="filters" open>
@@ -284,6 +293,9 @@ export function Browse(props: BrowseProps) {
           hasPrev={open > 0}
           hasNext={open < list.length - 1}
         />
+      )}
+      {loose && open < 0 && (
+        <CardDialog card={loose} owned={owned} setNames={props.setNames} onClose={() => setLoose(null)} onStep={() => {}} hasPrev={false} hasNext={false} />
       )}
     </>
   );
