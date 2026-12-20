@@ -7,7 +7,7 @@
 A free web app for tracking a Magic: The Gathering collection, with every card and printing and Scryfall-style search.
 
 - Open to a dashboard of your collection's value, its change since the last monthly price update, recent additions, decks and binders.
-- Browse the full paper card library, with every printing and art variant, updated on each set's release day.
+- Browse the full paper card library, updated on each set's release day, with a chosen price or detail on each card image.
 - Install it on a phone and scan cards with the camera, then fix printing, finish or condition and save them to a binder.
 - Add the exact printing, finish, condition and language you own, sort cards into binders, and import or export ManaBox CSVs.
 - Build decks for any format or paste one in, with a Commander builder that suggests cards from EDHREC and your own collection.
