@@ -18,7 +18,7 @@ test("merging adds quantities of matching entries only", () => {
 });
 
 test("entries become one card per printing with finish counts", () => {
-  const entries = mergeEntries(new Map(), [e({ q: 2 }), e({ f: "foil", c: "LP" }), e({ p: P2, f: "etched" })]);
+  const entries = mergeEntries(new Map(), [e({ q: 2 }), e({ f: "foil", c: "LP", a: "2026-12-01" }), e({ p: P2, f: "etched" })]);
   const oracle = { id: P1, oracle_id: O, name: "Bolt", set: "m11", collector_number: "1", rarity: "common", legalities: {} } as Card;
   const prints: Printing[] = [
     { id: P1, set: "m11", collector_number: "149", rarity: "common", prices: { usd: "1.00" } },
@@ -27,7 +27,7 @@ test("entries become one card per printing with finish counts", () => {
   const cards = collectionCards(entries, new Map([[O, oracle]]), new Map([[O, prints]]), { m11: "Magic 2011" });
   assert.equal(cards.length, 2);
   const m11 = cards.find((c) => c.set === "m11")!;
-  assert.deepEqual(m11.owned, { qty: 3, foil: 1, etched: 0 });
+  assert.deepEqual(m11.owned, { qty: 3, foil: 1, etched: 0, added: "2026-12-01" }); // newest copy's date
   assert.equal(m11.set_name, "Magic 2011");
   assert.equal(m11.collector_number, "149");
 });

@@ -13,7 +13,7 @@ const PAGE_SIZE = 120;
 const SORT_LABELS: [string, string][] = [
   ["name", "Name"], ["set", "Set / number"], ["released", "Release date"], ["mv", "Mana value"],
   ["color", "Color"], ["rarity", "Rarity"], ["usd", "Price (USD)"], ["power", "Power"],
-  ["toughness", "Toughness"], ["edhrec", "EDHREC rank"], ["artist", "Artist"], ["qty", "Quantity owned"],
+  ["toughness", "Toughness"], ["edhrec", "EDHREC rank"], ["artist", "Artist"], ["qty", "Quantity owned"], ["added", "Date added"],
 ];
 
 export interface BrowseProps {
@@ -60,7 +60,7 @@ export function Browse(props: BrowseProps) {
 
   useEffect(() => {
     filterApi.current = filters.init({
-      container: filtersBody.current, cards, params, setNames: props.setNames,
+      container: filtersBody.current, cards, params, setNames: props.setNames, owned,
       onChange: () => setFilterTick((t) => t + 1),
     });
     // Start with the panel collapsed on phones unless the link already has filters applied.
@@ -188,7 +188,7 @@ export function Browse(props: BrowseProps) {
             <div class="controls">
               <label>Sort
                 <select value={result.order} onChange={(e) => { setSort(e.currentTarget.value); setDir(null); }}>
-                  {SORT_LABELS.filter(([k]) => owned || k !== "qty").map(([k, l]) => <option key={k} value={k}>{l}</option>)}
+                  {SORT_LABELS.filter(([k]) => owned || (k !== "qty" && k !== "added")).map(([k, l]) => <option key={k} value={k}>{l}</option>)}
                 </select>
               </label>
               <button type="button" class="ghost" title="Toggle sort direction"
@@ -236,6 +236,7 @@ export function Browse(props: BrowseProps) {
                 {owned && <th class="num">Qty</th>}
                 <th>Name</th><th>Cost</th><th class="hide-sm">Type</th>
                 <th>Set</th><th class="hide-sm">#</th><th class="hide-sm">Rarity</th><th class="num">Price</th>
+                {owned && <th class="hide-sm">Added</th>}
               </tr>
             </thead>
             <tbody>
@@ -249,6 +250,7 @@ export function Browse(props: BrowseProps) {
                   <td class="hide-sm">{c.collector_number}</td>
                   <td class="hide-sm">{cap(c.rarity)}</td>
                   <td class="num">{money(ownedPrice(c, "usd"))}</td>
+                  {owned && <td class="hide-sm">{c.owned?.added}</td>}
                 </tr>
               ))}
             </tbody>

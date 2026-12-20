@@ -72,7 +72,7 @@ export function ownedByOracle(entries: Entries): Map<string, number> {
 }
 
 /**
- * One browsable card per printing owned, in the same shape as the shared collection
+ * One browsable card per printing owned (its `owned.added` is the newest date any copy was added), in the same shape as the shared collection
  * (a Scryfall-style card with an `owned` count), so search, filters and value all work.
  */
 export function collectionCards(entries: Entries, oracles: Map<string, Card>, printings: Map<string, Printing[]>, setNames: Record<string, string>): Card[] {
@@ -99,6 +99,7 @@ export function collectionCards(entries: Entries, oracles: Map<string, Card>, pr
     card.owned!.qty += e.q;
     if (e.f === "foil") card.owned!.foil += e.q;
     if (e.f === "etched") card.owned!.etched += e.q;
+    if (e.a && !(card.owned!.added! >= e.a)) card.owned!.added = e.a;
   }
   return [...byPrinting.values()];
 }

@@ -46,3 +46,16 @@ test("unknown keywords warn instead of failing", () => {
   assert.equal(c.warnings.length, 1);
   assert.deepEqual([bolt, elf].filter(c.test).map((x) => x.name), ["Lightning Bolt"]);
 });
+
+test("date added: search and sort in a collection", async () => {
+  const { sortCards } = await import("./search.js");
+  const old = prepare({ ...elf, _s: undefined, owned: { qty: 1, foil: 0, etched: 0, added: "2025-06-10" } });
+  const fresh = prepare({ ...bolt, _s: undefined, owned: { qty: 1, foil: 0, etched: 0, added: "2026-12-01" } });
+  assert.deepEqual(hits("added>=2026-01-01", [old, fresh]), ["Lightning Bolt"]);
+  assert.deepEqual(hits("added:2025-06", [old, fresh]), ["Llanowar Elves"]);
+  assert.deepEqual(hits("added<2026", [old, fresh, bolt]), ["Llanowar Elves"]); // library cards have no date
+  const q = compile("order:recent");
+  assert.equal(q.order, "added");
+  assert.deepEqual(sortCards([old, fresh], "added").map((c) => c.name), ["Lightning Bolt", "Llanowar Elves"]);
+  assert.deepEqual(sortCards([old, fresh], "added", "asc").map((c) => c.name), ["Llanowar Elves", "Lightning Bolt"]);
+});
