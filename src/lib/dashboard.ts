@@ -112,3 +112,38 @@ export function binderTotals(entries: Entries, byPrinting: Map<string, Card>): M
   }
   return out;
 }
+
+export interface Pull { entry: Entry; card: Card; price: number }
+
+/** Days between two YYYY-MM-DD dates (b after a gives a positive number). */
+const daysBetween = (a: string, b: string) => Math.round((Date.parse(b) - Date.parse(a)) / DAY);
+
+/**
+ * Recent noteworthy pulls: cards worth `min` or more, newest first in 7-day groups and by price
+ * within a group. The newest group holds every pull within 7 days of the latest one. If it has fewer
+ * than `limit` cards, the next group starts at the newest pull before it, and so on.
+ * Each printing and finish shows once, dated by its newest copy.
+ */
+export function noteworthyPulls(entries: Iterable<Entry>, byPrinting: Map<string, Card>, limit = 5, min = 10): Pull[] {
+  const byKey = new Map<string, Pull>();
+  for (const e of entries) {
+    if (!e.a) continue;
+    const card = byPrinting.get(e.p);
+    if (!card) continue;
+    const price = unitPrice(card.prices, e.f);
+    if (price < min) continue;
+    const k = `${e.p}|${e.f}`;
+    const cur = byKey.get(k);
+    if (!cur || e.a > cur.entry.a) byKey.set(k, { entry: e, card, price });
+  }
+  let rest = [...byKey.values()].sort((a, b) => b.entry.a.localeCompare(a.entry.a));
+  const out: Pull[] = [];
+  while (out.length < limit && rest.length) {
+    const start = rest[0].entry.a;
+    const group = rest.filter((p) => daysBetween(p.entry.a, start) <= 7);
+    rest = rest.filter((p) => daysBetween(p.entry.a, start) > 7);
+    group.sort((a, b) => b.price - a.price || b.entry.a.localeCompare(a.entry.a) || a.card.name.localeCompare(b.card.name));
+    out.push(...group.slice(0, limit - out.length));
+  }
+  return out;
+}

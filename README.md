@@ -11,7 +11,7 @@ A free web app for tracking a Magic: The Gathering collection, with every card a
 - Install it on a phone and scan cards with the camera, then fix printing, finish or condition and save them to a binder.
 - Add the exact printing, finish, condition and language you own, sort cards into binders, and import or export ManaBox CSVs.
 - Build decks for any format or paste one in, with a Commander builder that suggests cards from EDHREC and your own collection.
-- Sign in with Google to sync across devices, compare prices from three stores, keep a wishlist and share with friends.
+- Sign in with Google to sync devices, compare three stores' prices, keep a wishlist and see friends' biggest recent pulls.
 <!-- site-summary:end -->
 
 <!-- site-screenshot: docs/screenshot.jpg -->

@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { baseline, binderTotals, priceMap, recentPrintings, recordSnapshot, unitPrice, valueChange, type Snapshot } from "./dashboard.ts";
+import { baseline, binderTotals, noteworthyPulls, priceMap, recentPrintings, recordSnapshot, unitPrice, valueChange, type Snapshot } from "./dashboard.ts";
 import { entryKey, type Entry } from "./collection.ts";
 import type { Card } from "./cards";
 
@@ -60,4 +60,33 @@ test("binder totals add cards and value per binder", () => {
   const t = binderTotals(es, by);
   assert.deepEqual(t.get("Trade"), { cards: 2, value: 6 });
   assert.deepEqual(t.get(""), { cards: 1, value: 1 });
+});
+
+test("noteworthy pulls group by week, then sort by price", () => {
+  const cards = new Map<string, Card>();
+  const pull = (id: string, usd: number, a: string): Entry => {
+    cards.set(id, card(id, { usd: String(usd) }));
+    return e({ p: id, o: id, a });
+  };
+  const list = [
+    pull("a12", 12, "2026-12-01"), pull("a14", 14, "2026-12-01"), pull("a80", 80, "2026-12-01"),
+    pull("b10", 10, "2026-12-06"), pull("b65", 65, "2026-12-06"), pull("b32", 32, "2026-12-06"), pull("b100", 100, "2026-12-06"),
+    pull("cheap", 9.99, "2026-12-06"),
+  ];
+  const ids = (l: Entry[]) => noteworthyPulls(l, cards).map((p) => p.card.id);
+  assert.deepEqual(ids(list), ["b100", "a80", "b65", "b32", "a14"]);
+  // A pull on 12/10 starts a new week that leaves out 12/1; 12/6 is still within it.
+  assert.deepEqual(ids([...list, pull("c13", 13, "2026-12-10")]), ["b100", "b65", "b32", "c13", "b10"]);
+  // When the newest week has fewer than five, older weeks fill in, newest first.
+  assert.deepEqual(ids([pull("d50", 50, "2026-12-20"), ...list]), ["d50", "b100", "a80", "b65", "b32"]);
+});
+
+test("noteworthy pulls show each printing and finish once, at its foil price", () => {
+  const cards = new Map([[P1, card(P1, { usd: "3", usd_foil: "25" })]]);
+  const pulls = noteworthyPulls([
+    e({ a: "2026-12-01" }), e({ f: "foil", a: "2026-12-02" }), e({ f: "foil", c: "LP", a: "2026-12-05" }),
+  ], cards);
+  assert.equal(pulls.length, 1);
+  assert.equal(pulls[0].price, 25);
+  assert.equal(pulls[0].entry.a, "2026-12-05");
 });
