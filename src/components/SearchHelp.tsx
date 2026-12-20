@@ -16,6 +16,7 @@ const ROWS: [string[], string][] = [
   [["is:foil", "is:commander", "is:mdfc", "is:showcase"], "Card properties (also not:)"],
   [["include:extras", "t:token"], "Show tokens, emblems and art cards in the library"],
   [["qty>=2"], "Copies owned (collections only)"],
+  [["added>=2026-01-01", "added:2026-03", "order:added"], "Date added (collections only)"],
   [["order:usd", "dir:desc"], "Sort from the search box"],
 ];
 

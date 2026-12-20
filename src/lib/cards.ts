@@ -18,7 +18,7 @@ export interface Card {
   img?: "f" | "fb";
   prices?: Record<string, string>;
   legalities: Record<string, string>;
-  owned?: { qty: number; foil: number; etched: number } | null;
+  owned?: { qty: number; foil: number; etched: number; /** newest date added of the copies, YYYY-MM-DD */ added?: string } | null;
   finishes?: string[];
   print_sets?: string[];
   /** names printed on some printings in place of the card's own (Pike, Unrelenting Mentor for Captain Sisay) */

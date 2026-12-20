@@ -154,5 +154,6 @@ The search syntax follows https://scryfall.com/docs/syntax: `t:`, `o:`, `c:`, `i
 
 - In the library, `s:` matches any set a card was printed in, and `is:foil` matches cards that come in foil.
 - In a collection, `qty>=2` filters by copies owned, and `is:foil`/`is:nonfoil` match the copies owned.
+- In a collection, `added>=2026-01-01` (or `added:2026-03` for one month) filters by the date a card was added, and `order:added` sorts newest first. A printing with copies added on different days counts as added on the newest of them.
 
-The **Filters** panel adds point-and-click filters, combined with the search box: color and color identity (including / exactly / at most), mana value, card type, subtype, one or more sets (searchable, with a tick box per set), rarity, format legality, finish, and price range. The search, sort, view and filters are stored in the URL, so you can send someone a link to a specific search.
+The **Filters** panel adds point-and-click filters, combined with the search box: color and color identity (including / exactly / at most), mana value, card type, subtype, one or more sets (searchable, with a tick box per set), rarity, format legality, finish, price range, and, in a collection, date added. Collections can also be sorted by **Date added**, and the list view shows each card's date. The search, sort, view and filters are stored in the URL, so you can send someone a link to a specific search.

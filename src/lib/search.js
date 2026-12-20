@@ -42,6 +42,7 @@ const ALIASES = {
   border: "border", frame: "frame",
   lang: "lang", language: "lang",
   year: "year", date: "date",
+  added: "added", dateadded: "added",
   usd: "usd", eur: "eur", tix: "tix",
   game: "game", produces: "produces",
   is: "is", not: "not", has: "has",
@@ -170,6 +171,7 @@ function statPredicate(key, value, op, ctx) {
 
 const hasFinish = (c, f) => (c.finishes || ["nonfoil"]).includes(f);
 const qtyOf = (c) => (c.owned ? c.owned.qty : 0);
+const addedOf = (c) => (c.owned && c.owned.added) || "";
 
 // Price of the copies owned, or of the cheapest-to-find finish for a library card.
 function ownedPrice(c, currency) {
@@ -323,10 +325,12 @@ function compileTerm(tk, ctx) {
       if (Number.isNaN(y)) return ctx.unknown(`year:${value}`, `"${value}" isn't a year`);
       return (c) => compareNum(parseInt((c.released_at || "0").slice(0, 4), 10), op, y);
     }
-    case "date": {
+    case "date": case "added": {
       const v = value.trim();
+      const get = key === "added" ? addedOf : (c) => c.released_at || "";
       return (c) => {
-        const d = c.released_at || "";
+        const d = get(c);
+        if (key === "added" && !d) return false;
         if (op === ":" || op === "=") return d.startsWith(v);
         if (op === "!=") return !d.startsWith(v);
         return compareNum(d, op, v);
@@ -503,7 +507,7 @@ function compile(query) {
 
 // ---------- sorting ----------
 
-const ORDER_ALIASES = { cmc: "mv", manavalue: "mv", pow: "power", tou: "toughness", price: "usd", date: "released", quantity: "qty" };
+const ORDER_ALIASES = { cmc: "mv", manavalue: "mv", pow: "power", tou: "toughness", price: "usd", date: "released", quantity: "qty", dateadded: "added", recent: "added" };
 const byNum = (get, missingLast = Infinity) => (a, b) => (get(a) ?? missingLast) - (get(b) ?? missingLast);
 function colorKey(c) {
   const n = c._s.colors.size;
@@ -530,6 +534,7 @@ const SORTS = {
   edhrec: { cmp: byNum((c) => c.edhrec_rank), dir: "asc" },
   artist: { cmp: (a, b) => (a.artist || "").localeCompare(b.artist || ""), dir: "asc" },
   qty: { cmp: byNum(qtyOf), dir: "desc" },
+  added: { cmp: (a, b) => addedOf(a).localeCompare(addedOf(b)), dir: "desc" },
 };
 
 function sortCards(cards, order, dir) {
