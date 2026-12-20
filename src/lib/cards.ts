@@ -21,6 +21,8 @@ export interface Card {
   owned?: { qty: number; foil: number; etched: number } | null;
   finishes?: string[];
   print_sets?: string[];
+  /** names printed on some printings in place of the card's own (Pike, Unrelenting Mentor for Captain Sisay) */
+  flavor_names?: string[];
   prints?: number;
   scryfall_uri?: string;
   [key: string]: any;

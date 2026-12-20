@@ -247,9 +247,9 @@ function compileTerm(tk, ctx) {
   if (tk.key == null) {
     if (tk.exact) {
       const v = norm(value);
-      return (c) => c._s.names.includes(v);
+      return (c) => c._s.anyNames.includes(v);
     }
-    return textPredicate(value, regex, ctx, (c) => c._s.names);
+    return textPredicate(value, regex, ctx, (c) => c._s.anyNames);
   }
 
   const key = ALIASES[tk.key];
@@ -258,8 +258,8 @@ function compileTerm(tk, ctx) {
   switch (key) {
     case "ignore": return null;
     case "name":
-      if (op === "=" && !regex) { const v = norm(value); return (c) => c._s.names.includes(v); }
-      return textPredicate(value, regex, ctx, (c) => c._s.names);
+      if (op === "=" && !regex) { const v = norm(value); return (c) => c._s.anyNames.includes(v); }
+      return textPredicate(value, regex, ctx, (c) => c._s.anyNames);
     case "color": return colorPredicate((c) => c._s.colors, value, op, ctx, "c", false, false);
     case "identity": return colorPredicate((c) => c._s.identity, value, op, ctx, "id", true, false);
     case "produces": return colorPredicate((c) => c._s.produces, value, op, ctx, "produces", false, true);
@@ -552,6 +552,8 @@ function prepare(c) {
   c.legalities = c.legalities || {};
   c._s = {
     names: [...new Set([c.name, ...faces.map((f) => f.name)].map(norm))],
+    // Names printed on some printings in place of the card's own also find it, as on Scryfall.
+    anyNames: [...new Set([c.name, ...faces.map((f) => f.name), ...(c.flavor_names || [])].map(norm))],
     type: norm(c.type_line || faces.map((f) => f.type_line).join(" // ")),
     oracle,
     oracleNoReminder: oracle.replace(/\([^)]*\)/g, ""),

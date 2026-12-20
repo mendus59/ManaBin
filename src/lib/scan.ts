@@ -72,36 +72,46 @@ function distance(a: string, b: string, max: number): number {
   return prev[b.length];
 }
 
-export interface NameMatch { card: Card; score: number }
+export interface NameMatch {
+  card: Card;
+  score: number;
+  /** set when the name read was one printed on some printings in place of the card's own */
+  flavor?: string;
+}
 
-interface IndexEntry { key: string; card: Card }
+interface IndexEntry { key: string; card: Card; flavor?: string }
 
 /**
  * Finds the card whose name the camera read. Matches whole names and the front face of
  * double-faced and split cards, forgiving a few misread letters and junk the reader picks up
- * after the name (usually the mana cost).
+ * after the name (usually the mana cost). Names printed on some printings in place of the card's
+ * own (Pike, Unrelenting Mentor on a Star Trek Captain Sisay) are matched too.
  */
 export function nameMatcher(cards: Card[]) {
   const entries: IndexEntry[] = [];
-  const exact = new Map<string, Card>();
+  const exact = new Map<string, IndexEntry>();
   const rank = new Map<string, number>();
   // A card's whole name beats another card's face of the same name (Lightning Bolt the card over
-  // the back of Emeritus of Conflict // Lightning Bolt), and a real card beats a token.
-  const put = (name: string, card: Card, face: boolean) => {
+  // the back of Emeritus of Conflict // Lightning Bolt), either beats a printed-instead name, and
+  // a real card beats a token.
+  const put = (name: string, card: Card, kind: "name" | "face" | "flavor") => {
     const key = normalizeName(name);
     if (key.length < 2) return;
-    const r = (face ? 0 : 2) + (card.extra ? 0 : 1);
+    const r = (kind === "name" ? 4 : kind === "face" ? 2 : 0) + (card.extra ? 0 : 1);
     const cur = rank.get(key);
     if (cur != null && cur >= r) return;
-    if (cur == null) entries.push({ key, card });
-    else entries[entries.findIndex((e) => e.key === key)] = { key, card };
-    exact.set(key, card);
+    const entry: IndexEntry = kind === "flavor" ? { key, card, flavor: name } : { key, card };
+    if (cur == null) entries.push(entry);
+    else entries[entries.findIndex((e) => e.key === key)] = entry;
+    exact.set(key, entry);
     rank.set(key, r);
   };
   for (const c of cards) {
-    put(c.name, c, false);
-    if (c.name.includes(" // ")) for (const face of c.name.split(" // ")) put(face, c, true);
+    put(c.name, c, "name");
+    if (c.name.includes(" // ")) for (const face of c.name.split(" // ")) put(face, c, "face");
+    for (const f of c.flavor_names || []) put(f, c, "flavor");
   }
+  const found = (e: IndexEntry, score: number): NameMatch => (e.flavor ? { card: e.card, score, flavor: e.flavor } : { card: e.card, score });
 
   /** Lowest score accepted, by name length: short names must be read exactly. */
   const needed = (len: number) => (len <= 4 ? 1 : len <= 7 ? 0.84 : len <= 12 ? 0.78 : 0.72);
@@ -131,7 +141,7 @@ export function nameMatcher(cards: Card[]) {
       const hit = exact.get(t);
       if (hit) {
         const score = 1 - penalty;
-        if (!best || score > best.score) best = { card: hit, score };
+        if (!best || score > best.score) best = found(hit, score);
       }
     }
     if (best && best.score === 1) return best;
@@ -143,7 +153,7 @@ export function nameMatcher(cards: Card[]) {
         if (d > max) continue;
         const score = 1 - d / Math.max(t.length, e.key.length) - penalty;
         if (score < needed(e.key.length)) continue;
-        if (!best || score > best.score || (score === best.score && best.card.extra && !e.card.extra)) best = { card: e.card, score };
+        if (!best || score > best.score || (score === best.score && best.card.extra && !e.card.extra)) best = found(e, score);
       }
     }
     return best;
@@ -202,8 +212,11 @@ export interface PrintingPick {
  * camera read them; otherwise the set of the last card scanned (cards are usually scanned a set
  * at a time), then the newest regular printing.
  */
-export function pickPrinting(prints: Printing[], line: CollectorLine | null, lastSet?: string): PrintingPick | null {
+export function pickPrinting(prints: Printing[], line: CollectorLine | null, lastSet?: string, flavor?: string): PrintingPick | null {
   if (!prints.length) return null;
+  // A name printed in place of the card's own narrows it to the printings that carry that name.
+  const named = flavor ? prints.filter((p) => p.flavor_name === flavor) : [];
+  if (named.length) prints = named;
   const sets = (line?.sets || []).map((s) => s.toLowerCase());
   let best: Printing | null = null;
   let bestScore = 0;
